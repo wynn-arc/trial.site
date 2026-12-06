@@ -134,7 +134,7 @@ const curT = () => (cur.playing ? cur.t + (now() - cur.wall) / 1000 : cur.t);
 window.onYouTubeIframeAPIReady = () => {
   player = new YT.Player("player", {
     width: "100%", height: "100%",
-    playerVars: { playsinline: 1, rel: 0, modestbranding: 1 },
+    playerVars: { playsinline: 1, rel: 0, modestbranding: 1, origin: window.location.origin },
     events: {
       onReady: () => { playerReady = true; if (pending) { const p = pending; pending = null; loadVideo(p.v, p.t, p.p); } },
       onStateChange: onState,
