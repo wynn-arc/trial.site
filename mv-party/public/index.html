@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MV Party</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{
+  --sky:#1a8cf5;--sky2:#4aa9ff;--ink:#142a5c;--tx:#1b2a4a;--mut:#5a6b8c;
+  --yel:#ffe44d;--yel-d:#d9a800;--yel-b:#7a4a00;--hl:#fff3b0;--bd:#142a5c;
+  --pix:"Press Start 2P","Courier New",monospace;
+  --brick:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='32' shape-rendering='crispEdges'%3E%3Crect width='64' height='32' fill='%23d2692c'/%3E%3Crect width='64' height='2' fill='%238a3a14'/%3E%3Crect y='16' width='64' height='2' fill='%238a3a14'/%3E%3Crect y='2' width='64' height='2' fill='%23e8905a'/%3E%3Crect y='18' width='64' height='2' fill='%23e8905a'/%3E%3Crect width='2' height='16' fill='%238a3a14'/%3E%3Crect x='32' y='16' width='2' height='16' fill='%238a3a14'/%3E%3C/svg%3E");
+  --cloud:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 12' shape-rendering='crispEdges'%3E%3Cg fill='%23fff'%3E%3Crect x='2' y='8' width='24' height='3'/%3E%3Crect x='0' y='9' width='28' height='2'/%3E%3Crect x='5' y='6' width='8' height='3'/%3E%3Crect x='9' y='3' width='9' height='4'/%3E%3Crect x='16' y='5' width='7' height='4'/%3E%3C/g%3E%3Cg fill='%23cfe6fb'%3E%3Crect x='2' y='10' width='24' height='1'/%3E%3Crect x='0' y='10' width='2' height='1'/%3E%3Crect x='26' y='10' width='2' height='1'/%3E%3C/g%3E%3C/svg%3E");
+}
+*{box-sizing:border-box}
+html{background:var(--sky)}
+body{margin:0;min-height:100vh;color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:linear-gradient(#0a7cf0,#2b9bff 60%,#5bb3ff);padding-bottom:120px;position:relative;overflow-x:hidden}
+/* scenery */
+.sky{position:fixed;inset:0 0 auto 0;height:220px;pointer-events:none;z-index:0;
+  background:repeating-conic-gradient(rgba(0,40,140,.10) 0 25%,transparent 0 50%) 0 0/8px 8px;
+  -webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent)}
+.cloud{position:fixed;background:var(--cloud) center/100% 100% no-repeat;image-rendering:pixelated;pointer-events:none;z-index:0;aspect-ratio:28/12}
+.c1{width:190px;left:2%;top:26%}.c2{width:130px;right:9%;top:12%}
+.c3{width:300px;right:-2%;top:52%}.c4{width:160px;left:38%;top:68%}
+.bricks{position:fixed;left:0;right:0;bottom:0;height:96px;background:var(--brick) 0 0/64px 32px;image-rendering:pixelated;z-index:2;pointer-events:none;border-top:4px solid #8a3a14}
+header,main{position:relative;z-index:1}
+/* header */
+header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:16px 20px}
+h1{font:400 18px/1.2 var(--pix);margin:0 auto 0 0;color:#fff;text-shadow:3px 3px 0 var(--ink);display:flex;align-items:center;gap:12px}
+.qb{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;flex:none;background:var(--yel);color:var(--yel-b);
+  font:400 20px var(--pix);text-shadow:none;border:3px solid var(--yel-b);box-shadow:inset -4px -4px 0 var(--yel-d),inset 4px 4px 0 #fff59a}
+.qb.big{width:64px;height:64px;font-size:32px;margin:0 auto 14px;animation:bob 1.2s steps(2) infinite}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.pill{font:400 10px var(--pix);color:var(--ink);background:#fff;border:3px solid var(--ink);padding:7px 10px;box-shadow:3px 3px 0 var(--ink)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:22px;padding:10px 20px 20px;max-width:1260px;margin:0 auto}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+.card{background:#fff;border:4px solid var(--ink);box-shadow:6px 6px 0 rgba(10,40,120,.55);overflow:hidden}
+.stage{aspect-ratio:16/9;background:#000;position:relative;border-bottom:4px solid var(--ink)}
+.stage #player,.stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#cfe6fb;text-align:center;padding:20px;pointer-events:none;font:400 12px/1.8 var(--pix)}
+.react{height:60px;position:relative;overflow:hidden;display:flex;gap:8px;align-items:center;padding:0 12px;background:#e8f3ff}
+.react button{font-size:20px;background:#fff;border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink);cursor:pointer;padding:2px 8px}
+.react button:active{transform:translateY(3px);box-shadow:none}
+.fl{position:absolute;bottom:0;font-size:26px;animation:up 2s steps(10) forwards;pointer-events:none}
+@keyframes up{to{transform:translateY(-60px);opacity:0}}
+h2{font:400 11px var(--pix);color:var(--yel-b);background:var(--yel);border-bottom:4px solid var(--ink);margin:0;padding:12px}
+.row{display:flex;gap:8px;padding:12px}
+input{flex:1;min-width:0;padding:9px 10px;border:3px solid var(--ink);background:#fff;color:var(--tx);font:inherit;border-radius:0}
+input:focus{outline:3px solid var(--sky2);outline-offset:0}
+.btn{padding:9px 12px;border:3px solid var(--yel-b);background:var(--yel);color:var(--yel-b);font:400 10px var(--pix);cursor:pointer;
+  box-shadow:inset -3px -3px 0 var(--yel-d),0 4px 0 var(--yel-b);border-radius:0}
+.btn:active{transform:translateY(4px);box-shadow:inset -3px -3px 0 var(--yel-d)}
+.btn.s{background:#fff;color:var(--ink);border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink);padding:5px 8px;font-size:10px}
+ul{list-style:none;margin:0;padding:0;max-height:300px;overflow:auto}
+li{display:flex;align-items:center;gap:10px;padding:8px 12px;border-top:3px solid #dbe9fb;cursor:pointer}
+li:hover{background:#f1f7ff}
+li.on{background:var(--hl)}
+li img{width:64px;height:36px;object-fit:cover;flex:none;background:#000;border:2px solid var(--ink)}
+li .t{flex:1;min-width:0}
+li .t b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+li .t small{color:var(--mut)}
+#msgs{height:200px;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:4px;background:#f4f9ff;border-top:4px solid var(--ink);border-bottom:0}
+#msgs b{color:#c0561c}#msgs i{color:var(--mut)}
+.side{display:flex;flex-direction:column;gap:22px}
+#gate{position:fixed;inset:0;background:rgba(10,40,120,.65);display:flex;align-items:center;justify-content:center;z-index:5;padding:20px}
+#gate div.box{background:#fff;border:4px solid var(--ink);box-shadow:8px 8px 0 rgba(0,0,0,.35);padding:28px;max-width:380px;text-align:center}
+#gate h1{color:var(--yel-b);text-shadow:none;justify-content:center;margin:0 0 10px;font-size:20px}
+#gate p{color:var(--mut)}
+#gate input{width:100%;flex:none;margin-bottom:14px;text-align:center}
+#link{flex:0 1 250px;border-color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="sky"></div><div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div><div class="cloud c4"></div><div class="bricks"></div>
+<div id="gate"><div class="box">
+  <div class="qb big">?</div>
+  <h1>MV Party</h1>
+  <p>Watch music videos in sync with friends.</p>
+  <input id="nick" maxlength="20" placeholder="Your name" aria-label="Your name">
+  <button class="btn" id="join">Join room</button>
+</div></div>
+<header>
+  <h1><span class="qb">?</span>MV Party</h1>
+  <span class="pill" id="status">Connecting…</span>
+  <span class="pill" id="users">1 here</span>
+  <input id="link" readonly style="flex:0 1 260px" aria-label="Room link">
+  <button class="btn s" id="copy">Copy link</button>
+</header>
+<main>
+  <section class="card">
+    <div class="stage"><div id="player"></div><div class="empty" id="empty">Add a video to get started</div></div>
+    <div class="react" id="react"></div>
+  </section>
+  <div class="side">
+    <div class="card">
+      <h2>Queue</h2>
+      <div class="row"><input id="url" placeholder="Paste a YouTube link"><button class="btn" id="add">Add</button></div>
+      <ul id="list"></ul>
+    </div>
+    <div class="card">
+      <h2>Chat</h2>
+      <div id="msgs"></div>
+      <div class="row" style="padding-top:10px"><input id="msg" placeholder="Say something" maxlength="200"><button class="btn" id="send">Send</button></div>
+    </div>
+  </div>
+</main>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+
+// room code comes from the URL: /r/abc123
+let code = location.pathname.startsWith("/r/") ? location.pathname.slice(3) : "";
+if (!code) { code = Math.random().toString(36).slice(2, 8); location.replace("/r/" + code); }
+$("link").value = location.origin + "/r/" + code;
+try { $("nick").value = localStorage.getItem("nick") || ""; } catch (e) {}
+
+const socket = io();
+let player = null, playerReady = false, joined = false, amLeader = false;
+let suppress = 0, pending = null;
+let S = { q: [], i: -1, v: null };
+let cur = { v: null, t: 0, wall: 0, playing: false };
+let nick = "Guest";
+
+const now = () => Date.now();
+const curT = () => (cur.playing ? cur.t + (now() - cur.wall) / 1000 : cur.t);
+
+// ---------- player ----------
+window.onYouTubeIframeAPIReady = () => {
+  player = new YT.Player("player", {
+    width: "100%", height: "100%",
+    playerVars: { playsinline: 1, rel: 0, modestbranding: 1 },
+    events: {
+      onReady: () => { playerReady = true; if (pending) { const p = pending; pending = null; loadVideo(p.v, p.t, p.p); } },
+      onStateChange: onState,
+      onError: (e) => { if ([2, 5, 100, 101, 150].includes(e.data)) { note("A video couldn't play, skipping."); socket.emit("ended", { vid: cur.v }); } }
+    }
+  });
+};
+
+function loadVideo(v, t, p) {
+  if (!v) { cur = { v: null, t: 0, wall: now(), playing: false }; $("empty").style.display = "flex"; if (playerReady) player.stopVideo(); return; }
+  $("empty").style.display = "none";
+  cur = { v, t, wall: now(), playing: p };
+  if (!playerReady) { pending = { v, t, p }; return; }
+  suppress = now() + 2500;
+  if (p && joined) player.loadVideoById({ videoId: v, startSeconds: t });
+  else player.cueVideoById({ videoId: v, startSeconds: t });
+}
+
+function onState(e) {
+  const st = e.data;
+  if (st === YT.PlayerState.ENDED) { if (cur.v) socket.emit("ended", { vid: cur.v }); return; }
+  if (st !== YT.PlayerState.PLAYING && st !== YT.PlayerState.PAUSED) return;
+  const playing = st === YT.PlayerState.PLAYING;
+  if (playing === cur.playing) return;
+  cur.t = player.getCurrentTime(); cur.wall = now(); cur.playing = playing;
+  if (now() > suppress) sendCtl();
+}
+
+function sendCtl() { amLeader = true; socket.emit("ctl", { v: cur.v, t: curT(), p: cur.playing }); }
+
+function applyRemote(t, p) {
+  if (!playerReady) return;
+  suppress = now() + 1500;
+  if (Math.abs(curT() - t) > 0.7) player.seekTo(t, true);
+  cur.t = t; cur.wall = now(); cur.playing = p;
+  p ? player.playVideo() : player.pauseVideo();
+}
+
+// detect scrubbing: if the real position jumps away from where we expected it
+setInterval(() => {
+  if (!playerReady || !cur.v || now() < suppress) return;
+  const real = player.getCurrentTime();
+  if (Math.abs(real - curT()) > 1.5) { cur.t = real; cur.wall = now(); sendCtl(); }
+  else if (cur.playing) { cur.t = real; cur.wall = now(); }
+}, 500);
+
+// whoever controlled last re-syncs everyone else
+setInterval(() => { if (amLeader && cur.v && cur.playing) socket.emit("beat", { v: cur.v, t: curT() }); }, 4000);
+
+// ---------- socket ----------
+socket.on("connect", () => { $("status").textContent = "Live"; if (joined) socket.emit("join", { code, nick }); });
+socket.on("disconnect", () => { $("status").textContent = "Reconnecting…"; });
+socket.on("users", (n) => { $("users").textContent = n + " here"; });
+socket.on("notice", note);
+
+socket.on("state", (s) => {
+  const changed = s.v !== cur.v;
+  S = s; renderQueue();
+  if (changed) { amLeader = false; loadVideo(s.v, s.t, s.p); }
+});
+socket.on("ctl", (d) => { if (d.v === cur.v) { amLeader = false; applyRemote(d.t, d.p); } });
+socket.on("beat", (d) => {
+  if (d.v !== cur.v || !playerReady) return;
+  if (Math.abs(curT() - d.t) > 1.5) { suppress = now() + 1500; player.seekTo(d.t, true); cur.t = d.t; cur.wall = now(); }
+});
+socket.on("chat", (d) => chatLine(d.n, d.t));
+socket.on("react", (d) => float(d.e));
+
+// ---------- ui ----------
+function renderQueue() {
+  const ul = $("list"); ul.textContent = "";
+  S.q.forEach((it, i) => {
+    const li = document.createElement("li"); if (i === S.i) li.className = "on";
+    const img = document.createElement("img"); img.alt = ""; img.src = "https://i.ytimg.com/vi/" + encodeURIComponent(it.vid) + "/default.jpg";
+    const t = document.createElement("div"); t.className = "t";
+    const b = document.createElement("b"); b.textContent = (i === S.i ? "▶ " : "") + it.title;
+    const s = document.createElement("small"); s.textContent = "added by " + it.by;
+    t.append(b, s);
+    const x = document.createElement("button"); x.className = "btn s"; x.textContent = "✕"; x.setAttribute("aria-label", "Remove");
+    li.onclick = () => socket.emit("play", { id: it.id });
+    x.onclick = (ev) => { ev.stopPropagation(); socket.emit("remove", { id: it.id }); };
+    li.append(img, t, x); ul.append(li);
+  });
+}
+function chatLine(who, text, sys) {
+  const d = document.createElement("div");
+  if (sys) { const i = document.createElement("i"); i.textContent = text; d.append(i); }
+  else { const b = document.createElement("b"); b.textContent = who + ": "; d.append(b, document.createTextNode(text)); }
+  $("msgs").append(d); $("msgs").scrollTop = 1e9;
+}
+function note(t) { chatLine("", t, true); }
+function float(em) {
+  const el = document.createElement("div"); el.className = "fl"; el.textContent = em;
+  el.style.left = (10 + Math.random() * 80) + "%"; $("react").append(el); setTimeout(() => el.remove(), 2000);
+}
+["🔥", "❤️", "😍", "👏", "🎉"].forEach((em) => {
+  const b = document.createElement("button"); b.textContent = em;
+  b.onclick = () => { float(em); socket.emit("react", { e: em }); }; $("react").append(b);
+});
+
+function addUrl() { const u = $("url").value.trim(); if (u) { socket.emit("add", { url: u }); $("url").value = ""; } }
+function sendChat() { const t = $("msg").value.trim(); if (!t) return; $("msg").value = ""; chatLine(nick, t); socket.emit("chat", { t }); }
+$("add").onclick = addUrl; $("url").onkeydown = (e) => { if (e.key === "Enter") addUrl(); };
+$("send").onclick = sendChat; $("msg").onkeydown = (e) => { if (e.key === "Enter") sendChat(); };
+$("copy").onclick = async () => {
+  try { await navigator.clipboard.writeText($("link").value); $("copy").textContent = "Copied!"; }
+  catch (e) { $("link").select(); }
+  setTimeout(() => ($("copy").textContent = "Copy link"), 1500);
+};
+$("join").onclick = () => {
+  nick = $("nick").value.trim().slice(0, 20) || "Guest-" + Math.random().toString(36).slice(2, 5);
+  try { localStorage.setItem("nick", nick); } catch (e) {}
+  joined = true; $("gate").style.display = "none";
+  socket.emit("join", { code, nick });
+};
+</script>
+</body>
+</html>
