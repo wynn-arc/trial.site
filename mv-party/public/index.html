@@ -79,7 +79,7 @@ li .t small{color:var(--mut)}
 <div id="gate"><div class="box">
   <div class="qb big">?</div>
   <h1>MV Party</h1>
-  <p>Watch music videos in sync with friends. Click Play on the first video to unlock auto-sync!</p>
+  <p>Watch music videos in sync with friends. Click Play on the first video to start the playlist!</p>
   <input id="nick" maxlength="20" placeholder="Your name" aria-label="Your name">
   <button class="btn" id="join">Join room</button>
 </div></div>
@@ -123,9 +123,10 @@ try { $("nick").value = localStorage.getItem("nick") || ""; } catch (e) {}
 
 const socket = io();
 let player = null, playerReady = false, joined = false, amLeader = false;
-let hasInteracted = false; // Becomes true once the user clicks Play on the first video
+let hasInteracted = false;
 let suppress = 0, pending = null;
 let S = { q: [], i: -1, v: null };
+let loadedPlaylistSig = "";
 let cur = { v: null, t: 0, wall: 0, playing: false };
 let roomClock = { t: 0, wall: 0, playing: false };
 let nick = "Guest";
@@ -139,19 +140,19 @@ window.onYouTubeIframeAPIReady = () => {
   player = new YT.Player("player", {
     width: "100%", height: "100%",
     playerVars: {
-      autoplay: 0,        // Require initial user click on the YouTube iframe
-      controls: 1,        // Keep official YouTube player controls visible
+      autoplay: 0,
+      controls: 1,
       playsinline: 1,
       rel: 0
     },
     events: {
       onReady: () => {
         playerReady = true;
-        player.unMute();  // Ensure audio is enabled
+        player.unMute();
         if (pending) {
           const p = pending;
           pending = null;
-          loadVideo(p.v, p.t, p.p);
+          syncPlaylist(p.q, p.i, p.t, p.p);
         }
       },
       onStateChange: onState,
@@ -165,51 +166,79 @@ window.onYouTubeIframeAPIReady = () => {
   });
 };
 
-function loadVideo(v, t, p) {
-  if (!v) {
+function syncPlaylist(q, idx, t, p) {
+  if (!q || !q.length || idx < 0 || !q[idx]) {
     cur = { v: null, t: 0, wall: now(), playing: false };
     roomClock = { t: 0, wall: now(), playing: false };
+    loadedPlaylistSig = "";
     $("empty").style.display = "flex";
     if (playerReady) player.stopVideo();
     return;
   }
+
   $("empty").style.display = "none";
+  const vids = q.map((item) => item.vid);
+  const sig = vids.join(",");
+  const targetVid = vids[idx];
   roomClock = { t, wall: now(), playing: p };
-  if (!playerReady) { pending = { v, t, p }; return; }
+
+  if (!playerReady) {
+    pending = { q, i: idx, t, p };
+    return;
+  }
+
+  // If the YouTube native playlist already transitioned to this exact video, do NOT reload the iframe
+  const activeVid = player.getVideoData ? player.getVideoData().video_id : null;
+  if (sig === loadedPlaylistSig && activeVid === targetVid) {
+    cur.v = targetVid;
+    return;
+  }
 
   suppress = now() + 2500;
+  loadedPlaylistSig = sig;
 
   if (hasInteracted && p) {
-    // Subsequent videos auto-play in sync once the user clicked Play on the first video
-    cur = { v, t, wall: now(), playing: true };
-    player.loadVideoById({ videoId: v, startSeconds: t });
+    // Load native YouTube playlist so subsequent songs advance natively inside YouTube's player
+    cur = { v: targetVid, t, wall: now(), playing: true };
+    player.loadPlaylist({ playlist: vids, index: idx, startSeconds: Math.floor(t) });
   } else {
-    // First video requires a genuine user click on the YouTube iframe
-    cur = { v, t, wall: now(), playing: false };
-    player.cueVideoById({ videoId: v, startSeconds: Math.floor(t) });
-    note("Click Play on the video to start — future tracks will auto-play!");
+    // Cue native YouTube playlist so the user clicks Play inside the YouTube iframe first
+    cur = { v: targetVid, t, wall: now(), playing: false };
+    player.cuePlaylist({ playlist: vids, index: idx, startSeconds: Math.floor(t) });
+    note("Click Play on the video — the rest of the queue will auto-advance like a YouTube playlist!");
   }
 }
 
 function onState(e) {
   const st = e.data;
+
+  // Detect when YouTube's native playlist automatically advances to the next video
+  if (st === YT.PlayerState.UNSTARTED || st === YT.PlayerState.PLAYING) {
+    const activeVid = player.getVideoData ? player.getVideoData().video_id : null;
+    if (activeVid && cur.v && activeVid !== cur.v) {
+      socket.emit("ended", { vid: cur.v });
+      cur.v = activeVid;
+      cur.t = 0;
+      cur.wall = now();
+    }
+  }
+
   if (st === YT.PlayerState.ENDED) {
     if (cur.v) socket.emit("ended", { vid: cur.v });
     return;
   }
+
   if (st !== YT.PlayerState.PLAYING && st !== YT.PlayerState.PAUSED) return;
 
   const playing = st === YT.PlayerState.PLAYING;
 
-  // Unlock auto-sync for subsequent tracks on the user's first manual Play
   if (playing && !hasInteracted) {
     hasInteracted = true;
-    note("Auto-sync unlocked for upcoming tracks.");
+    note("Playlist mode active — upcoming tracks will auto-advance natively.");
   }
 
   if (playing === cur.playing) return;
 
-  // Snap to the room's live timestamp if catching up on the first video
   if (playing && roomClock.playing) {
     const livePos = targetT();
     if (Math.abs(player.getCurrentTime() - livePos) > 2) {
@@ -237,7 +266,6 @@ function applyRemote(t, p) {
   suppress = now() + 1500;
 
   if (!hasInteracted) {
-    // Before first click, only update seek position without forcing autoplay
     cur.t = t; cur.wall = now(); cur.playing = false;
     if (p) note("Room is playing — click Play on the video to join!");
     return;
@@ -277,11 +305,12 @@ socket.on("users", (n) => { $("users").textContent = n + " here"; });
 socket.on("notice", note);
 
 socket.on("state", (s) => {
-  const changed = s.v !== cur.v;
+  const newSig = (s.q || []).map((x) => x.vid).join(",");
+  const changed = s.v !== cur.v || newSig !== loadedPlaylistSig;
   S = s; renderQueue();
   if (changed) {
     amLeader = false;
-    loadVideo(s.v, s.t, s.p);
+    syncPlaylist(s.q, s.i, s.t, s.p);
   } else {
     roomClock = { t: s.t, wall: now(), playing: s.p };
   }
